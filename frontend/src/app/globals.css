@@ -211,6 +211,10 @@ button {
     filter:invert(0.6);
     transition: filter 0.1s ease-in-out, transform 0.1s ease-in-out;
 }
+.commentLikeButton {
+    height: 1.65rem;
+    width: 1.65rem;
+}
 .quoteLiked {
     filter:none;
 }

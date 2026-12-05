@@ -157,13 +157,23 @@ export async function fetchSimilarQuotes(quoteId, limit = 3, cookie = null) {
 
 const COMMENT_LIMIT = 20
 
-export async function fetchComments(quoteId, page = 1) {
+export async function fetchComments(quoteId, page = 1, cookie = null) {
     const params = new URLSearchParams({
         page: String(page),
         size: String(COMMENT_LIMIT),
     })
     const response = await fetch(buildApiString(`/quotes/${quoteId}/comments?${params}`), {
         cache: "no-store",
+        ...(cookie ? { headers: { cookie } } : { credentials: "include" }),
+    })
+    if (!response.ok) throw new Error(await tryGetError(response))
+    return await response.json()
+}
+
+export async function likeComment(quoteId, commentId) {
+    const response = await fetch(buildApiString(`/quotes/${quoteId}/comments/${commentId}/like`), {
+        method: "PUT",
+        credentials: "include",
     })
     if (!response.ok) throw new Error(await tryGetError(response))
     return await response.json()

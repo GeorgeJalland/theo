@@ -6,7 +6,7 @@ export function getAnimationTypeFromCount(count, options) {
     return options[options.length - 1]
 }
 
-export function timeAgo(dateString) {
+export function timeAgo(dateString, includeShortUnits = false) {
     if (dateString == null) {
         return "?d"
     }
@@ -16,6 +16,13 @@ export function timeAgo(dateString) {
 
     const diffMs = now - date;
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    if (includeShortUnits && diffDays <= 0) {
+        const hours = Math.floor(diffMs / (1000 * 60 * 60));
+        if (hours > 0) return `${hours}hr${hours === 1 ? "" : "s"}`;
+        const minutes = Math.max(0, Math.floor(diffMs / (1000 * 60)));
+        return `${minutes}min${minutes === 1 ? "" : "s"}`;
+    }
 
     if (diffDays <= 0) return "0d";
 

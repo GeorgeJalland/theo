@@ -87,7 +87,10 @@ put <local_file_path> <remote_file_path>
 
 ### Comments
 
-Visitors can post anonymous comments on approved quotes using the existing `qid` cookie.
+Visitors can post comments and toggle likes on approved quotes using the existing `qid`
+cookie. Comments show a stable pseudonym derived from the cookie without exposing it.
+This is a browser identifier, not an account; clearing the cookie changes the pseudonym.
 Comments are public immediately and are not moderated. Quote pages render the latest
 20 comments in their initial HTML; older comments can be loaded in the thread.
-The backend creates the `comment` table on startup using SQLModel metadata.
+The backend creates the comment and comment-like tables on startup using SQLModel
+metadata. Existing comments start with zero likes.

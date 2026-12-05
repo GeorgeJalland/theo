@@ -31,6 +31,13 @@ class CommentRead(BaseModel):
     id: int
     text: str
     created_at: datetime
+    author: str
+    likes: int
+    liked_by_user: bool
+
+class CommentLikeRead(BaseModel):
+    likes: int
+    liked_by_user: bool
 
 spotify_url_template = "https://open.spotify.com/episode/{episode_id}"
 youtube_url_template = "https://youtube.com/watch?v={video_id}"

@@ -43,7 +43,7 @@ export default async function Page({ params }) {
     notFound()
   }
 
-  const comments = await fetchComments(id)
+  const comments = await fetchComments(id, 1, cookieStore.toString())
 
   return (
     <div className="flex w-full h-[80%] items-center justify-center mt-20 flex-col gap-10">
