@@ -96,7 +96,7 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
                             return (
                                 <li key={comment.id} className="border-l-2 border-black/25 pl-3">
                                     <div className="text-gray-700">
-                                        <strong className="text-black">{comment.author.replace(/^User /, "")}</strong>
+                                        <span className="text-black">{comment.author.replace(/^User /, "")}</span>
                                         {" · "}
                                         <time dateTime={timestamp} title={new Date(timestamp).toUTCString()} suppressHydrationWarning>
                                             {timeAgo(timestamp, true)}
