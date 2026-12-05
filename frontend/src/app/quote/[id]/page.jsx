@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
 
-import { fetchQuote, fetchSimilarQuotes } from "@/lib/api"
+import { fetchQuote, fetchSimilarQuotes, fetchComments } from "@/lib/api"
 import { notFound } from "next/navigation"
 import Link from "next/link";
 
@@ -43,9 +43,11 @@ export default async function Page({ params }) {
     notFound()
   }
 
+  const comments = await fetchComments(id)
+
   return (
     <div className="flex w-full h-[80%] items-center justify-center mt-20 flex-col gap-10">
-      <QuoteBlock key={quote.id} quote={quote} />
+      <QuoteBlock key={quote.id} quote={quote} initialComments={comments} />
       <h2 className="text-4xl mt-20">You might also like...</h2>
       <div className="flex flex-col items-center w-full">
         {similarQuotes.map((quote) => (

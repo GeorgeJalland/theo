@@ -17,8 +17,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 from aiocache import cached
 
-from app.models import Quote, Counter, QuoteStatus, PodcastEpisode, Like, Share
-from app.schemas import to_quote_read, QuoteRead, to_episode_base, EpisodeBaseRead, EpisodeDetailRead, to_episode_detail 
+from app.models import Quote, Counter, QuoteStatus, PodcastEpisode, Like, Share, Comment
+from app.schemas import QuoteRead, to_episode_base, EpisodeBaseRead, EpisodeDetailRead, to_episode_detail
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_URL = f"sqlite+aiosqlite:///{BASE_DIR}/instance/app.db"
@@ -125,6 +125,27 @@ async def share_quote(session: AsyncSession, user_id: str, quote_id: int) -> Non
         "shared": True
     }
 
+async def get_comments(session: AsyncSession, quote_id: int, before_id: int | None = None):
+    stmt = select(Comment).where(Comment.quote_id == quote_id)
+    if before_id is not None:
+        stmt = stmt.where(Comment.id < before_id)
+
+    rows = (await session.execute(stmt.order_by(Comment.id.desc()).limit(21))).scalars().all()
+    items = rows[:20]
+    total = await session.scalar(select(func.count(Comment.id)).where(Comment.quote_id == quote_id))
+    return {
+        "items": items,
+        "total": total,
+        "next_cursor": items[-1].id if len(rows) > 20 else None,
+    }
+
+async def create_comment(session: AsyncSession, quote_id: int, user_id: str, text: str):
+    comment = Comment(quote_id=quote_id, user_id=user_id, text=text)
+    session.add(comment)
+    await session.commit()
+    await session.refresh(comment)
+    return comment
+
 async def increment_quotes_served(by: int) -> None:
     async with AsyncSessionLocal() as session:
         await session.execute(
@@ -176,11 +197,10 @@ async def get_all_episode_id_and_time(session: AsyncSession) -> list[RowMapping]
     return result.mappings().all()
 
 async def keyword_search_quotes(session: AsyncSession, search_term: str) -> Page[QuoteRead]:
-    result = await paginate(
+    return await paginate(
         session,
-        select(Quote).where(Quote.status == QuoteStatus.APPROVED, Quote.text.like(f"%{search_term}%")).limit(10),
-        transformer=lambda quotes: [to_quote_read(quote) for quote in quotes])
-    return result
+        get_base_stmt(None).where(Quote.text.like(f"%{search_term}%")).limit(10),
+    )
 
 MIN_SCORE = 90
 
@@ -328,7 +348,7 @@ def add_trending_metrics(stmt):
         )
     )
 
-def get_base_stmt(user_id: str):
+def get_base_stmt(user_id: str | None):
 
     liked_by_user = (
         select(Like.id)
@@ -346,6 +366,11 @@ def get_base_stmt(user_id: str):
             Quote.text_hash,
             Quote.likes,
             Quote.shares,
+            select(func.count(Comment.id))
+            .where(Comment.quote_id == Quote.id)
+            .correlate(Quote)
+            .scalar_subquery()
+            .label("comment_count"),
             Quote.url,
             Quote.created_at,
 

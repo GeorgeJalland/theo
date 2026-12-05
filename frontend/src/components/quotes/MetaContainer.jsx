@@ -8,7 +8,7 @@ import LikeButton from "./LikeButton"
 import ShareButton from "./ShareButton"
 import Reference from "./Reference"
 
-export default function MetaContainer({ quote, index, handleLike, handleShare }) {
+export default function MetaContainer({ quote, index, handleLike, handleShare, commentsOpen, commentCount, onToggleComments, commentsId }) {
     const isUrlSpotify = quote.url.includes("spotify")
 
     return (
@@ -25,6 +25,20 @@ export default function MetaContainer({ quote, index, handleLike, handleShare })
                 handleShare={handleShare}
                 initialShares={quote.shares}
                 />
+                <div className="w-px h-8 bg-black/50 self-center" />
+                <button
+                    type="button"
+                    className="flex items-center gap-1 shrink-0"
+                    onClick={onToggleComments}
+                    aria-label={`Comments (${commentCount})`}
+                    aria-expanded={commentsOpen}
+                    aria-controls={commentsId}
+                >
+                    <svg aria-hidden="true" className="w-8 h-8 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H6l-3 2v-5a8.5 8.5 0 1 1 18-5.5Z" />
+                    </svg>
+                    <span className="text-4xl">{commentCount}</span>
+                </button>
             </div>
             <div className="flex justify-end items-center gap-3 flex-1 min-w-0">
                 {isUrlSpotify ? (

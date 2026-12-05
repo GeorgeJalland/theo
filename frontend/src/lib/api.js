@@ -155,6 +155,30 @@ export async function fetchSimilarQuotes(quoteId, limit = 3, cookie = null) {
     return await serversideGetRequest(endpointUri, { cookie })
 }
 
+export async function fetchComments(quoteId, beforeId = null) {
+    const params = new URLSearchParams()
+    if (beforeId !== null) params.set("before_id", String(beforeId))
+    const response = await fetch(buildApiString(`/quotes/${quoteId}/comments?${params}`), {
+        cache: "no-store",
+    })
+    if (!response.ok) throw new Error(await tryGetError(response))
+    return await response.json()
+}
+
+export async function postComment(quoteId, text) {
+    const response = await fetch(buildApiString(`/quotes/${quoteId}/comments`), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+    })
+    if (!response.ok) {
+        const message = await tryGetError(response)
+        throw new Error(typeof message === "string" ? message : "Unable to post comment")
+    }
+    return await response.json()
+}
+
 export async function searchEpisodes(searchTerm, page, limit) {
     const queryParams = new URLSearchParams({
         search_term: searchTerm,

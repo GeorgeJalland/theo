@@ -50,6 +50,12 @@ class Share(BaseAuditModel, table=True):
    quote_id: int = Field(foreign_key="quote.id")
    user_id: int
 
+class Comment(BaseAuditModel, table=True):
+   id: Optional[int] = Field(primary_key=True)
+   quote_id: int = Field(foreign_key="quote.id", index=True)
+   user_id: str
+   text: str
+
 class PodcastEpisode(BaseAuditModel, table=True):
    __tablename__ = "podcast_episode"
 

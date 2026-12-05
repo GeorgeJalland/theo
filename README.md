@@ -84,3 +84,17 @@ Can use SFTP to copy SQLite database file to server since for current setup we a
 sftp <user>@<server>
 put <local_file_path> <remote_file_path>
 ```
+
+### Comments
+
+Visitors can post anonymous comments on approved quotes using the existing `qid` cookie.
+Comments are public immediately and are not moderated. Quote pages render the latest
+20 comments in their initial HTML; older comments can be loaded in the thread.
+The backend creates the `comment` table on startup using SQLModel metadata.
+
+Run the isolated comment API tests with:
+
+```bash
+cd backend
+venv/bin/python -m unittest discover -s tests -p test_comments.py
+```

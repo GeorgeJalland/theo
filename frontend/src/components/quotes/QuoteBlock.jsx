@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 
 import MetaContainer from "./MetaContainer"
+import Comments from "./Comments"
 import { timeAgo, isLessThanXWeeksOld } from "../../lib/utils"
 
 import {
@@ -18,11 +19,14 @@ import {
   getAnimationTypeFromCount,
 } from "@/lib/utils"
 
-export default function QuoteBlock({ quote, loading, index, className }) {
+export default function QuoteBlock({ quote, loading, index, className, initialComments }) {
   const router = useRouter()
   const quoteTextRef = useRef(null)
 
   const [userHasLiked, setUserHasLiked] = useState(quote.has_user_liked_quote || false)
+  const [commentsOpen, setCommentsOpen] = useState(false)
+  const [commentCount, setCommentCount] = useState(initialComments?.total ?? quote.comment_count)
+  const commentsId = useId()
 
   function handleLike() {
     likeQuote(quote.id)
@@ -79,6 +83,17 @@ export default function QuoteBlock({ quote, loading, index, className }) {
               handleLike={handleLike}
               userHasLiked={userHasLiked}
               handleShare={handleShare}
+              commentsOpen={commentsOpen}
+              commentCount={commentCount}
+              onToggleComments={() => setCommentsOpen(open => !open)}
+              commentsId={commentsId}
+            />
+            <Comments
+              id={commentsId}
+              quoteId={quote.id}
+              open={commentsOpen}
+              initialComments={initialComments}
+              onCountChange={setCommentCount}
             />
           </div>
       </div>

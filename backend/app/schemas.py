@@ -1,9 +1,9 @@
-from typing import Optional, List
+from typing import Annotated, Optional, List
 from datetime import datetime
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, ConfigDict, StringConstraints, computed_field
 
-from app.models import Quote, PodcastEpisode
+from app.models import PodcastEpisode
 
 class QuoteRead(BaseModel):
     id: int
@@ -11,6 +11,7 @@ class QuoteRead(BaseModel):
     text_hash: str
     likes: int
     shares: int
+    comment_count: int
     url: Optional[str] = None
     created_at: datetime
     episode_id: Optional[int]
@@ -21,23 +22,20 @@ class QuoteRead(BaseModel):
     weekly_likes: int
     trending_score: float
 
-def to_quote_read(quote: Quote) -> QuoteRead:
-    return QuoteRead(
-        id=quote.id,
-        text=quote.text,
-        text_hash=quote.text_hash,
-        likes=quote.likes,
-        shares=quote.shares,
-        url=quote.url,
-        created_at=quote.created_at,
-        episode_id=quote.episode_id,
-        episode_title=quote.episode.title if quote.episode else None,
-        episode_publish_date=quote.episode.publish_date if quote.episode else None,
-        liked_by_user=quote.liked_by_user,
-        daily_likes=quote.daily_likes,
-        weekly_likes=quote.weekly_likes,
-        trending_score=quote.trending_score
-    )
+class CommentCreate(BaseModel):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+class CommentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    text: str
+    created_at: datetime
+
+class CommentPage(BaseModel):
+    items: list[CommentRead]
+    total: int
+    next_cursor: Optional[int]
 
 spotify_url_template = "https://open.spotify.com/episode/{episode_id}"
 youtube_url_template = "https://youtube.com/watch?v={video_id}"
