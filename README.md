@@ -42,7 +42,7 @@ Table creation will be handled by SQLModel library
 
 **App**
 ```bash
-fastapi dev backend/main.py --port 7000
+fastapi dev backend/app/main.py --port 7000
 ```
 
 ### Docker
