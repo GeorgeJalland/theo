@@ -111,7 +111,7 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
     }
 
     return (
-        <section id={id} hidden={!open} className="w-full border-t border-black/30 py-3 text-left text-[1.65rem] leading-normal">
+        <section id={id} hidden={!open} className="w-full border-t-2 border-black/25 py-3 text-left text-[1.65rem] leading-normal">
             <h3 className="text-[2rem] leading-tight mb-2">Comments</h3>
             {page && (
                 <>
@@ -174,22 +174,24 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
                         </button>
                     )}
                     <form onSubmit={handleSubmit} className="flex flex-col items-start gap-2 mt-3">
-                        <label htmlFor={`${id}-text`}>Add a comment</label>
+                        <label htmlFor={`${id}-text`} className="sr-only">Add a comment</label>
                         <input
                             type="text"
                             id={`${id}-text`}
                             value={text}
                             onChange={event => setText(event.target.value)}
                             maxLength={500}
-                            placeholder="Share your thoughts..."
+                            placeholder="Add a comment..."
                             className="w-full rounded-lg border border-black/50 bg-white/70 p-2"
                         />
-                        <div className="flex w-full flex-wrap gap-2 justify-between items-center">
-                            <button type="submit" disabled={loading || posting || deleting !== null || !text.trim()} className="rounded-lg border border-black/50 px-3 py-1 disabled:opacity-50">
-                                {posting ? "Posting..." : "Post comment"}
-                            </button>
-                            <span className="text-[1.4rem] text-gray-700">{text.length}/500</span>
-                        </div>
+                        {text.length > 0 && (
+                            <div className="flex w-full flex-wrap gap-2 justify-between items-center">
+                                <button type="submit" disabled={loading || posting || deleting !== null || !text.trim()} className="rounded-lg border border-black/50 px-3 py-1 disabled:opacity-50">
+                                    {posting ? "Posting..." : "Comment"}
+                                </button>
+                                <span className="text-[1.4rem] text-gray-700">{text.length}/500</span>
+                            </div>
+                        )}
                     </form>
                 </>
             )}
