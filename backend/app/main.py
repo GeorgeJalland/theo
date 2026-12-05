@@ -10,7 +10,7 @@ from typing import Optional, Dict, Any
 import uuid
 
 from app import db
-from app.schemas import QuoteRead, EpisodeListItemRead, EpisodeDetailRead, CommentCreate, CommentRead, CommentPage
+from app.schemas import QuoteRead, EpisodeListItemRead, EpisodeDetailRead, CommentCreate, CommentRead
 
 app = FastAPI()
 
@@ -119,11 +119,11 @@ async def share_quote(quote_id: int, qid: str = Depends(require_qid), session: A
 
     return await db.share_quote(session, qid, quote_id)
 
-@app.get("/api/quotes/{quote_id}/comments", response_model=CommentPage)
-async def get_comments(quote_id: int, before_id: int | None = None, session: AsyncSession = Depends(db.get_session)):
+@app.get("/api/quotes/{quote_id}/comments", response_model=Page[CommentRead])
+async def get_comments(quote_id: int, session: AsyncSession = Depends(db.get_session)):
     if not await db.quote_exists(session, quote_id):
         raise HTTPException(status_code=404, detail="Quote not found")
-    return await db.get_comments(session, quote_id, before_id)
+    return await db.get_comments(session, quote_id)
 
 @app.post("/api/quotes/{quote_id}/comments", response_model=CommentRead, status_code=201)
 async def create_comment(quote_id: int, comment: CommentCreate, qid: str = Depends(require_qid), session: AsyncSession = Depends(db.get_session)):

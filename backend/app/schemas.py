@@ -32,11 +32,6 @@ class CommentRead(BaseModel):
     text: str
     created_at: datetime
 
-class CommentPage(BaseModel):
-    items: list[CommentRead]
-    total: int
-    next_cursor: Optional[int]
-
 spotify_url_template = "https://open.spotify.com/episode/{episode_id}"
 youtube_url_template = "https://youtube.com/watch?v={video_id}"
 

@@ -11,14 +11,15 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
     const [error, setError] = useState("")
     const [attempt, setAttempt] = useState(0)
 
-    async function loadComments(beforeId = null) {
+    async function loadComments(nextPage) {
         setLoading(true)
         setError("")
         try {
-            const result = await fetchComments(quoteId, beforeId)
-            setPage(current => beforeId === null
-                ? result
-                : { ...result, items: [...current.items, ...result.items] })
+            const result = await fetchComments(quoteId, nextPage)
+            setPage(current => {
+                const seen = new Set(current.items.map(comment => comment.id))
+                return { ...result, items: [...current.items, ...result.items.filter(comment => !seen.has(comment.id))] }
+            })
             onCountChange(result.total)
         } catch (err) {
             setError(err.message || "Unable to load comments")
@@ -77,8 +78,8 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
                             </li>
                         ))}
                     </ul>
-                    {page.next_cursor && (
-                        <button type="button" className="text-2xl underline mt-2 disabled:opacity-50" disabled={loading || posting} onClick={() => loadComments(page.next_cursor)}>
+                    {page.page < page.pages && page.items.length < page.total && (
+                        <button type="button" className="text-2xl underline mt-2 disabled:opacity-50" disabled={loading || posting} onClick={() => loadComments(page.page + 1)}>
                             {loading ? "Loading..." : "Load more"}
                         </button>
                     )}

@@ -155,9 +155,13 @@ export async function fetchSimilarQuotes(quoteId, limit = 3, cookie = null) {
     return await serversideGetRequest(endpointUri, { cookie })
 }
 
-export async function fetchComments(quoteId, beforeId = null) {
-    const params = new URLSearchParams()
-    if (beforeId !== null) params.set("before_id", String(beforeId))
+const COMMENT_LIMIT = 20
+
+export async function fetchComments(quoteId, page = 1) {
+    const params = new URLSearchParams({
+        page: String(page),
+        size: String(COMMENT_LIMIT),
+    })
     const response = await fetch(buildApiString(`/quotes/${quoteId}/comments?${params}`), {
         cache: "no-store",
     })

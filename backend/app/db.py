@@ -18,7 +18,7 @@ import numpy as np
 from aiocache import cached
 
 from app.models import Quote, Counter, QuoteStatus, PodcastEpisode, Like, Share, Comment
-from app.schemas import QuoteRead, to_episode_base, EpisodeBaseRead, EpisodeDetailRead, to_episode_detail
+from app.schemas import CommentRead, QuoteRead, to_episode_base, EpisodeBaseRead, EpisodeDetailRead, to_episode_detail
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_URL = f"sqlite+aiosqlite:///{BASE_DIR}/instance/app.db"
@@ -125,19 +125,9 @@ async def share_quote(session: AsyncSession, user_id: str, quote_id: int) -> Non
         "shared": True
     }
 
-async def get_comments(session: AsyncSession, quote_id: int, before_id: int | None = None):
-    stmt = select(Comment).where(Comment.quote_id == quote_id)
-    if before_id is not None:
-        stmt = stmt.where(Comment.id < before_id)
-
-    rows = (await session.execute(stmt.order_by(Comment.id.desc()).limit(21))).scalars().all()
-    items = rows[:20]
-    total = await session.scalar(select(func.count(Comment.id)).where(Comment.quote_id == quote_id))
-    return {
-        "items": items,
-        "total": total,
-        "next_cursor": items[-1].id if len(rows) > 20 else None,
-    }
+async def get_comments(session: AsyncSession, quote_id: int) -> Page[CommentRead]:
+    stmt = select(Comment).where(Comment.quote_id == quote_id).order_by(Comment.id.desc())
+    return await paginate(session, stmt)
 
 async def create_comment(session: AsyncSession, quote_id: int, user_id: str, text: str):
     comment = Comment(quote_id=quote_id, user_id=user_id, text=text)
