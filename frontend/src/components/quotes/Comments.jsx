@@ -130,7 +130,7 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
                                             {timeAgo(timestamp, true)}
                                         </time>
                                     </div>
-                                    <p className="font-sans whitespace-pre-wrap break-words">{comment.text}</p>
+                                    <p className="commentText font-normal whitespace-pre-wrap break-words">{comment.text}</p>
                                     <div className="flex items-center gap-3 mt-1">
                                         <button
                                             type="button"
