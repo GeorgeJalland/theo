@@ -57,6 +57,18 @@ an existing database and apply any required schema migrations separately.
 Older versions use the legacy `commentlikecount` table; if rolling back, rebuild its
 counts from `commentlike` first.
 
+#### SQLite command line
+
+With the `sqlite3` CLI installed, open the database from the repository root:
+
+```bash
+sqlite3 backend/instance/app.db
+```
+
+In the SQLite prompt, use `.tables` to list tables, `.schema` to inspect them, and
+`.quit` to exit. SQLite creates a new database if the specified file does not exist,
+so check the path before opening it.
+
 ### Backend
 
 In one terminal:
