@@ -8,7 +8,7 @@ from sqlmodel import SQLModel
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import exists, and_, case
+from sqlalchemy import exists, and_, case, literal
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.engine import RowMapping
 from sqlmodel import select, func, asc, desc, delete, update
@@ -142,7 +142,8 @@ async def get_comments(session: AsyncSession, quote_id: int, user_id: str | None
     def to_comments(rows):
         return [
             CommentRead(id=comment.id, text=comment.text, created_at=comment.created_at,
-                        author=comment_author(comment.user_id), likes=likes, liked_by_user=liked)
+                        author=comment_author(comment.user_id), likes=likes, liked_by_user=liked,
+                        is_owner=user_id is not None and comment.user_id == user_id)
             for comment, likes, liked in rows
         ]
 
@@ -154,25 +155,44 @@ async def create_comment(session: AsyncSession, quote_id: int, user_id: str, tex
     await session.commit()
     await session.refresh(comment)
     return CommentRead(id=comment.id, text=comment.text, created_at=comment.created_at,
-                       author=comment_author(comment.user_id), likes=0, liked_by_user=False)
+                       author=comment_author(comment.user_id), likes=0, liked_by_user=False, is_owner=True)
+
+async def delete_comment(session: AsyncSession, quote_id: int, comment_id: int, user_id: str) -> bool:
+    owned_comment = select(Comment.id).where(
+        Comment.id == comment_id, Comment.quote_id == quote_id, Comment.user_id == user_id
+    )
+    await session.execute(delete(CommentLike).where(CommentLike.comment_id.in_(owned_comment)))
+    result = await session.execute(
+        delete(Comment).where(
+            Comment.id == comment_id, Comment.quote_id == quote_id, Comment.user_id == user_id
+        ).returning(Comment.id)
+    )
+    deleted = result.scalar_one_or_none() is not None
+    await session.commit()
+    return deleted
 
 async def toggle_comment_like(session: AsyncSession, quote_id: int, comment_id: int, user_id: str):
-    comment_exists = await session.scalar(
-        select(exists().where(Comment.id == comment_id, Comment.quote_id == quote_id))
-    )
-    if not comment_exists:
-        return None
-
     result = await session.execute(
-        insert(CommentLike).values(comment_id=comment_id, user_id=user_id)
+        insert(CommentLike).from_select(
+            ["comment_id", "user_id"],
+            select(Comment.id, literal(user_id)).where(Comment.id == comment_id, Comment.quote_id == quote_id),
+        )
         .on_conflict_do_nothing(index_elements=["comment_id", "user_id"])
         .returning(CommentLike.id)
     )
     liked = result.scalar_one_or_none() is not None
     if not liked:
-        await session.execute(
-            delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == user_id)
+        result = await session.execute(
+            delete(CommentLike).where(
+                CommentLike.comment_id.in_(
+                    select(Comment.id).where(Comment.id == comment_id, Comment.quote_id == quote_id)
+                ),
+                CommentLike.user_id == user_id,
+            )
+            .returning(CommentLike.id)
         )
+        if result.scalar_one_or_none() is None:
+            return None
 
     likes = await session.scalar(
         select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)

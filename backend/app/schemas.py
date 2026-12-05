@@ -34,6 +34,7 @@ class CommentRead(BaseModel):
     author: str
     likes: int
     liked_by_user: bool
+    is_owner: bool
 
 class CommentLikeRead(BaseModel):
     likes: int

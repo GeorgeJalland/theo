@@ -131,6 +131,13 @@ async def create_comment(quote_id: int, comment: CommentCreate, qid: str = Depen
         raise HTTPException(status_code=404, detail="Quote not found")
     return await db.create_comment(session, quote_id, qid, comment.text)
 
+@app.delete("/api/quotes/{quote_id}/comments/{comment_id}", status_code=204)
+async def delete_comment(quote_id: int, comment_id: int, qid: str = Depends(require_qid), session: AsyncSession = Depends(db.get_session)):
+    if not await db.quote_exists(session, quote_id):
+        raise HTTPException(status_code=404, detail="Quote not found")
+    if not await db.delete_comment(session, quote_id, comment_id, qid):
+        raise HTTPException(status_code=404, detail="Comment not found")
+
 @app.put("/api/quotes/{quote_id}/comments/{comment_id}/like", response_model=CommentLikeRead)
 async def like_comment(quote_id: int, comment_id: int, qid: str = Depends(require_qid), session: AsyncSession = Depends(db.get_session)):
     if not await db.quote_exists(session, quote_id):

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
-import { fetchComments, likeComment, postComment } from "@/lib/api"
+import { deleteComment, fetchComments, likeComment, postComment } from "@/lib/api"
 import { timeAgo } from "@/lib/utils"
 
 export default function Comments({ id, quoteId, open, initialComments, onCountChange }) {
@@ -11,6 +11,7 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
     const [loading, setLoading] = useState(false)
     const [posting, setPosting] = useState(false)
     const [liking, setLiking] = useState([])
+    const [deleting, setDeleting] = useState(null)
     const [error, setError] = useState("")
     const [attempt, setAttempt] = useState(0)
 
@@ -49,7 +50,7 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
     async function handleSubmit(event) {
         event.preventDefault()
         const trimmed = text.trim()
-        if (!trimmed || posting) return
+        if (!trimmed || posting || loading || deleting !== null) return
 
         setPosting(true)
         setError("")
@@ -65,20 +66,47 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
         }
     }
 
-    async function handleLike(commentId) {
-        if (liking.includes(commentId)) return
-        setLiking(current => [...current, commentId])
+    async function handleLike(comment) {
+        if (liking.includes(comment.id) || deleting !== null) return
+        setLiking(current => [...current, comment.id])
         setError("")
-        try {
-            const result = await likeComment(quoteId, commentId)
+
+        function updateLike(values) {
             setPage(current => ({
                 ...current,
-                items: current.items.map(comment => comment.id === commentId ? { ...comment, ...result } : comment),
+                items: current.items.map(item => item.id === comment.id ? { ...item, ...values } : item),
             }))
+        }
+
+        updateLike({
+            liked_by_user: !comment.liked_by_user,
+            likes: comment.likes + (comment.liked_by_user ? -1 : 1),
+        })
+
+        try {
+            const result = await likeComment(quoteId, comment.id)
+            updateLike(result)
         } catch (err) {
+            updateLike({ likes: comment.likes, liked_by_user: comment.liked_by_user })
             setError(err.message || "Unable to like comment")
         } finally {
-            setLiking(current => current.filter(id => id !== commentId))
+            setLiking(current => current.filter(id => id !== comment.id))
+        }
+    }
+
+    async function handleDelete(commentId) {
+        if (deleting !== null || loading || posting || liking.length > 0) return
+        if (!window.confirm("Delete this comment?")) return
+        setDeleting(commentId)
+        setError("")
+        try {
+            await deleteComment(quoteId, commentId)
+            onCountChange(count => Math.max(0, count - 1))
+            setPage(null)
+        } catch (err) {
+            setError(err.message || "Unable to delete comment")
+        } finally {
+            setDeleting(null)
         }
     }
 
@@ -103,29 +131,45 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
                                         </time>
                                     </div>
                                     <p className="font-sans whitespace-pre-wrap break-words">{comment.text}</p>
-                                    <button
-                                        type="button"
-                                        aria-pressed={comment.liked_by_user}
-                                        aria-label={`${comment.liked_by_user ? "Unlike" : "Like"} comment (${comment.likes})`}
-                                        disabled={liking.includes(comment.id)}
-                                        onClick={() => handleLike(comment.id)}
-                                        className={`inline-flex items-center gap-1 mt-1 text-3xl leading-none disabled:opacity-50 ${comment.liked_by_user ? "text-black" : "text-gray-700"}`}
-                                    >
-                                        <Image
-                                            alt=""
-                                            width={64}
-                                            height={64}
-                                            src="/images/like-button.png"
-                                            className={`likeButton commentLikeButton ${comment.liked_by_user ? "quoteLiked" : ""}`}
-                                        />
-                                        <span>{comment.likes}</span>
-                                    </button>
+                                    <div className="flex items-center gap-3 mt-1">
+                                        <button
+                                            type="button"
+                                            aria-pressed={comment.liked_by_user}
+                                            aria-label={`${comment.liked_by_user ? "Unlike" : "Like"} comment (${comment.likes})`}
+                                            disabled={liking.includes(comment.id) || deleting !== null}
+                                            onClick={() => handleLike(comment)}
+                                            className={`inline-flex items-center gap-1 text-3xl leading-none disabled:opacity-50 ${comment.liked_by_user ? "text-black" : "text-gray-700"}`}
+                                        >
+                                            <Image
+                                                alt=""
+                                                width={64}
+                                                height={64}
+                                                src="/images/like-button.png"
+                                                className={`likeButton commentLikeButton ${comment.liked_by_user ? "quoteLiked" : ""}`}
+                                            />
+                                            <span>{comment.likes}</span>
+                                        </button>
+                                        {comment.is_owner && (
+                                            <button
+                                                type="button"
+                                                aria-label={deleting === comment.id ? "Deleting comment" : "Delete comment"}
+                                                title={deleting === comment.id ? "Deleting comment" : "Delete comment"}
+                                                disabled={deleting !== null || loading || posting || liking.length > 0}
+                                                onClick={() => handleDelete(comment.id)}
+                                                className="inline-flex items-center justify-center p-1 text-gray-700 disabled:opacity-50"
+                                            >
+                                                <svg aria-hidden="true" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6" />
+                                                </svg>
+                                            </button>
+                                        )}
+                                    </div>
                                 </li>
                             )
                         })}
                     </ul>
                     {page.page < page.pages && page.items.length < page.total && (
-                        <button type="button" className="underline mt-2 disabled:opacity-50" disabled={loading || posting} onClick={() => loadComments(page.page + 1)}>
+                        <button type="button" className="underline mt-2 disabled:opacity-50" disabled={loading || posting || deleting !== null} onClick={() => loadComments(page.page + 1)}>
                             {loading ? "Loading..." : "Load more"}
                         </button>
                     )}
@@ -141,7 +185,7 @@ export default function Comments({ id, quoteId, open, initialComments, onCountCh
                             className="w-full rounded-lg border border-black/50 bg-white/70 p-2"
                         />
                         <div className="flex w-full flex-wrap gap-2 justify-between items-center">
-                            <button type="submit" disabled={loading || posting || !text.trim()} className="rounded-lg border border-black/50 px-3 py-1 disabled:opacity-50">
+                            <button type="submit" disabled={loading || posting || deleting !== null || !text.trim()} className="rounded-lg border border-black/50 px-3 py-1 disabled:opacity-50">
                                 {posting ? "Posting..." : "Post comment"}
                             </button>
                             <span className="text-[1.4rem] text-gray-700">{text.length}/500</span>

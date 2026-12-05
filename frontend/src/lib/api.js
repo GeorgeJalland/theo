@@ -179,6 +179,14 @@ export async function likeComment(quoteId, commentId) {
     return await response.json()
 }
 
+export async function deleteComment(quoteId, commentId) {
+    const response = await fetch(buildApiString(`/quotes/${quoteId}/comments/${commentId}`), {
+        method: "DELETE",
+        credentials: "include",
+    })
+    if (!response.ok) throw new Error(await tryGetError(response))
+}
+
 export async function postComment(quoteId, text) {
     const response = await fetch(buildApiString(`/quotes/${quoteId}/comments`), {
         method: "POST",
