@@ -63,10 +63,6 @@ class CommentLike(SQLModel, table=True):
 
    __table_args__ = (UniqueConstraint("comment_id", "user_id", name="uq_comment_like_user"),)
 
-class CommentLikeCount(SQLModel, table=True):
-   comment_id: int = Field(foreign_key="comment.id", primary_key=True)
-   likes: int = Field(default=0, nullable=False)
-
 class PodcastEpisode(BaseAuditModel, table=True):
    __tablename__ = "podcast_episode"
 

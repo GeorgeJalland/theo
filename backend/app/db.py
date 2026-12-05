@@ -19,7 +19,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 from aiocache import cached
 
-from app.models import Quote, Counter, QuoteStatus, PodcastEpisode, Like, Share, Comment, CommentLike, CommentLikeCount
+from app.models import Quote, Counter, QuoteStatus, PodcastEpisode, Like, Share, Comment, CommentLike
 from app.schemas import CommentRead, QuoteRead, to_episode_base, EpisodeBaseRead, EpisodeDetailRead, to_episode_detail
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -132,9 +132,9 @@ def comment_author(user_id: str) -> str:
 
 async def get_comments(session: AsyncSession, quote_id: int, user_id: str | None) -> Page[CommentRead]:
     liked_by_user = exists().where(CommentLike.comment_id == Comment.id, CommentLike.user_id == user_id)
+    likes = select(func.count(CommentLike.id)).where(CommentLike.comment_id == Comment.id).correlate(Comment).scalar_subquery()
     stmt = (
-        select(Comment, func.coalesce(CommentLikeCount.likes, 0), liked_by_user)
-        .outerjoin(CommentLikeCount, CommentLikeCount.comment_id == Comment.id)
+        select(Comment, likes, liked_by_user)
         .where(Comment.quote_id == quote_id)
         .order_by(Comment.id.desc())
     )
@@ -174,16 +174,9 @@ async def toggle_comment_like(session: AsyncSession, quote_id: int, comment_id: 
             delete(CommentLike).where(CommentLike.comment_id == comment_id, CommentLike.user_id == user_id)
         )
 
-    delta = 1 if liked else -1
-    count = await session.execute(
-        insert(CommentLikeCount).values(comment_id=comment_id, likes=delta)
-        .on_conflict_do_update(
-            index_elements=["comment_id"],
-            set_={"likes": CommentLikeCount.likes + delta},
-        )
-        .returning(CommentLikeCount.likes)
+    likes = await session.scalar(
+        select(func.count(CommentLike.id)).where(CommentLike.comment_id == comment_id)
     )
-    likes = count.scalar_one()
     await session.commit()
     return {"likes": likes, "liked_by_user": liked}
 

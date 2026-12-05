@@ -93,4 +93,6 @@ This is a browser identifier, not an account; clearing the cookie changes the ps
 Comments are public immediately and are not moderated. Quote pages render the latest
 20 comments in their initial HTML; older comments can be loaded in the thread.
 The backend creates the comment and comment-like tables on startup using SQLModel
-metadata. Existing comments start with zero likes.
+metadata. Like counts are derived from the stored likes. An existing `commentlikecount`
+table is no longer used or updated; rolling back to an older version requires rebuilding
+its counts from `commentlike`.
