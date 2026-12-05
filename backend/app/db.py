@@ -213,7 +213,7 @@ async def get_quotes(session: AsyncSession, user_id: str, order_by: str, sort_or
         stmt = stmt.where(Quote.episode_id == episode_id)
 
     if order_by == "trending":
-        stmt = stmt.order_by(direction("trending_score"), direction("last_like_at"))
+        stmt = stmt.order_by(direction("trending_score"), direction("last_activity_at"))
     elif order_by == "new":
         stmt = stmt.order_by(direction("episode_publish_date"))
     else:
@@ -339,13 +339,30 @@ def get_trending_metrics_subquery():
 def add_trending_metrics(stmt):
 
     trending_subquery = get_trending_metrics_subquery()
+    comment_subquery = (
+        select(
+            Comment.quote_id,
+            func.count().filter(Comment.created_at >= datetime.now(timezone.utc) - timedelta(days=7)).label("weekly_comments"),
+            func.max(Comment.created_at).label("last_comment_at"),
+        )
+        .group_by(Comment.quote_id)
+        .subquery()
+    )
+    last_like = trending_subquery.c.last_like_at
+    last_comment = comment_subquery.c.last_comment_at
+    last_activity = case(
+        (last_like.is_(None), last_comment),
+        (last_comment.is_(None), last_like),
+        (last_like >= last_comment, last_like),
+        else_=last_comment,
+    )
 
-    hours_since_last_like = case(
+    hours_since_last_activity = case(
         (
-            trending_subquery.c.last_like_at.is_(None),
+            last_activity.is_(None),
             999999,
         ),
-        else_=(func.julianday("now") - func.julianday(trending_subquery.c.last_like_at)) * 24.0,
+        else_=(func.julianday("now") - func.julianday(last_activity)) * 24.0,
     )
 
     weekly_likes = func.coalesce(
@@ -358,14 +375,16 @@ def add_trending_metrics(stmt):
         0
     )
 
+    weekly_comments = func.coalesce(comment_subquery.c.weekly_comments, 0)
+
     # IMPORTANT: wrap whole denominator safely
     decay = func.pow(
-        hours_since_last_like + 2,
+        hours_since_last_activity + 2,
         1.5
     )
 
     trending_score = (
-        weekly_likes / decay
+        (weekly_likes + weekly_comments) / decay
     ).label("trending_score")
 
     return (
@@ -374,10 +393,11 @@ def add_trending_metrics(stmt):
             trending_subquery,
             trending_subquery.c.quote_id == Quote.id
         )
+        .outerjoin(comment_subquery, comment_subquery.c.quote_id == Quote.id)
         .add_columns(
             daily_likes.label("daily_likes"),
             weekly_likes.label("weekly_likes"),
-            trending_subquery.c.last_like_at,
+            last_activity.label("last_activity_at"),
             trending_score,
         )
     )

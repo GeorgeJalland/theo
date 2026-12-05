@@ -96,3 +96,7 @@ The backend creates the comment and comment-like tables on startup using SQLMode
 metadata. Like counts are derived from the stored likes. An existing `commentlikecount`
 table is no longer used or updated; rolling back to an older version requires rebuilding
 its counts from `commentlike`.
+
+Trending scores count each quote like and comment from the past seven days equally,
+with a decay based on the most recent quote like or comment. Multiple comments from
+the same browser each count; likes on comments do not affect trending.
