@@ -434,6 +434,9 @@ td {
     html {
         font-size: 8px;
     }
+    .quoteActions {
+        zoom: 1.1;
+    }
     .clickMe {
         top: -9.5rem;
         left: 10.5rem;
