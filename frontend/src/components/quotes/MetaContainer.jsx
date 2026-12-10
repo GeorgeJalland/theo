@@ -13,7 +13,7 @@ export default function MetaContainer({ quote, index, handleLike, handleShare, c
 
     return (
         <div className="flex justify-between items-center w-full text-gray-700 pb-2 gap-4 text-3xl z-10">
-            <div className="flex border md:border-2 border-black/50 bg-white/30 rounded-2xl shrink-0">
+            <div className="flex border md:border-2 border-black/50 bg-white/30 rounded-2xl shrink-0 [zoom:1.1]">
                 <LikeButton
                 handleLike={handleLike}
                 userHasLikedInitial={quote.liked_by_user}
