@@ -243,16 +243,11 @@ export async function likeQuote(localQuoteId) {
 }
 
 export async function shareQuote(localQuoteId) {
-    try {
-        const response = await fetch(buildApiString("/share-quote" + "/" + localQuoteId), {
-            method: "PUT",
-            credentials: "include"
-        });
-        if (!response.ok) throw new Error(await tryGetError(response));
-
-    } catch (error) {
-        console.error("Error:", error);
-    }
+    const response = await fetch(buildApiString("/share-quote" + "/" + localQuoteId), {
+        method: "PUT",
+        credentials: "include"
+    });
+    if (!response.ok) throw new Error(await tryGetError(response));
 }
 
 export async function fetchBootstrap() {

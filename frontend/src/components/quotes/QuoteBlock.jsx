@@ -33,17 +33,13 @@ export default function QuoteBlock({ quote, loading, index, className, initialCo
   }
 
   async function handleShare() {
-    try {
-      await navigator.share({
-        title: "Theo Von Quote",
-        text: quote.text,
-        url: window.location.origin + `/quote/${quote.id}`,
-      })
+    await navigator.share({
+      title: "Theo Von Quote",
+      text: quote.text,
+      url: window.location.origin + `/quote/${quote.id}`,
+    })
 
-      shareQuote(quote.id)
-    } catch (err) {
-      console.error("Share failed:", err)
-    }
+    await shareQuote(quote.id)
   }
 
   const quoteDate = timeAgo(quote.episode_publish_date)
