@@ -14,20 +14,24 @@ export default function ShareButton({ handleShare, initialShares}) {
 
     return (
     <>
-        <div className="share shrink-0">
+        <button
+            type="button"
+            className="share shrink-0 px-3"
+            onClick={_handleShare}
+            aria-label={`Share quote (${shares} ${shares === 1 ? "share" : "shares"})`}
+        >
             <Image
-                alt="share button"
+                alt=""
                 src="/images/share3.png"
                 className="shareButton"
-                onClick={_handleShare}
                 width={64}
                 height={64}
                 priority
             />
-            <div className="text-4xl">
+            <span className="text-4xl">
                 {shares}
-            </div>
-        </div>
+            </span>
+        </button>
     </>
     )
 

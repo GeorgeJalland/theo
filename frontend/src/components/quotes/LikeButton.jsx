@@ -19,25 +19,30 @@ export default function LikeButton({ handleLike, userHasLikedInitial, initialLik
 
     return (
     <>
-        <div className="likesOverlay shrink-0 z-10">
+        <button
+            type="button"
+            className="likesOverlay shrink-0 z-10 pl-4 pr-3 rounded-l-2xl"
+            onClick={_handleLike}
+            aria-label={`Like quote (${likes} ${likes === 1 ? "like" : "likes"})`}
+            aria-pressed={!!userHasLiked}
+        >
             <Image
                 priority
-                alt="like button"
+                alt=""
                 width={64}
                 height={64}
                 src="/images/like-button.png"
                 className={`likeButton ${userHasLiked ? "quoteLiked" : ""}`}
-                onClick={_handleLike}
             />
-            <div className={`text-4xl ${userHasLiked ? "text-black" : ""}`}>
+            <span className={`text-4xl ${userHasLiked ? "text-black" : ""}`}>
                 {likes}
-            </div>
+            </span>
             {dailyLikes > 0 && (
                 <span title="Daily likes" className="text-green-500 tracking-tight">
                     ▴{dailyLikes}
                 </span>
             )}
-        </div>
+        </button>
     </>
     )
 

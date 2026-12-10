@@ -13,7 +13,7 @@ export default function MetaContainer({ quote, index, handleLike, handleShare, c
 
     return (
         <div className="flex justify-between items-center w-full text-gray-700 pb-2 gap-4 text-3xl z-10">
-            <div className="flex gap-3 px-4 border md:border-2 border-black/50 bg-white/30 rounded-2xl shrink-0">
+            <div className="flex border md:border-2 border-black/50 bg-white/30 rounded-2xl shrink-0">
                 <LikeButton
                 handleLike={handleLike}
                 userHasLikedInitial={quote.liked_by_user}
@@ -28,7 +28,7 @@ export default function MetaContainer({ quote, index, handleLike, handleShare, c
                 <div className="w-px h-8 bg-black/50 self-center" />
                 <button
                     type="button"
-                    className="flex items-center gap-1 shrink-0"
+                    className="flex items-center justify-center gap-1 shrink-0 pl-3 pr-4 rounded-r-2xl"
                     onClick={onToggleComments}
                     aria-label={`Comments (${commentCount})`}
                     aria-expanded={commentsOpen}
