@@ -28,13 +28,13 @@ export default function MetaContainer({ quote, index, handleLike, handleShare, c
                 <div className="w-px h-8 bg-black/50 self-center" />
                 <button
                     type="button"
-                    className="flex items-center justify-center gap-1 shrink-0 pl-3 pr-4 rounded-r-2xl"
+                    className="commentAction flex items-center justify-center gap-1 shrink-0 pl-3 pr-4 rounded-r-2xl"
                     onClick={onToggleComments}
                     aria-label={`Comments (${commentCount})`}
                     aria-expanded={commentsOpen}
                     aria-controls={commentsId}
                 >
-                    <svg aria-hidden="true" className="w-8 h-8 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg aria-hidden="true" className="w-8 h-8 text-gray-500 transition-colors duration-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H6l-3 2v-5a8.5 8.5 0 1 1 18-5.5Z" />
                     </svg>
                     <span className="text-4xl">{commentCount}</span>

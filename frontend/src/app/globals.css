@@ -222,8 +222,13 @@ button {
 }
 @media (hover: hover) {
     .likeButton:hover,
-    .shareButton:hover {
+    .shareButton:hover,
+    .likesOverlay:hover .likeButton,
+    .share:hover .shareButton {
         filter: none;
+    }
+    .commentAction:hover svg {
+        color: black;
     }
 }
 .likeButton:active, .shareButton:active {
