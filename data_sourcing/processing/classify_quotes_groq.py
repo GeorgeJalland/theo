@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 import json
 import logging
+import time
+from groq import RateLimitError
 from sqlmodel import Session
 
 from data_sourcing.db.database import iter_quote_batches
@@ -75,16 +77,15 @@ Quotes will be provided in the following format:
 
 OUTPUT REQUIREMENTS:
 Return ONLY valid JSON.
-Do not include explanations.
+Do not include explanations. Do not repeat the quote text.
 Please take the id from the input quote's id.
 
 FORMAT:
 [
   {{
     "id": int,
-    "quote": "...",
     "fit_for_purpose": true,
-    "rejection_reason": "optional"
+    "rejection_reason": "only when fit_for_purpose is false, max 10 words"
   }}
 ]
 
@@ -93,7 +94,33 @@ QUOTES TO CLASSIFY:
 """
 
 MODEL = "qwen/qwen3.8-27b"
-BATCH_SIZE = 50
+BATCH_SIZE = 10
+MAX_OUTPUT_TOKENS = 500
+MAX_RETRIES = 5
+# Groq on_demand tier limits this model to 1000 output tokens per minute
+SECONDS_BETWEEN_REQUESTS = 30
+
+
+def _create_with_retry(client, prompt):
+    for attempt in range(MAX_RETRIES):
+        try:
+            return client.chat.completions.create(
+                model=MODEL,
+                temperature=0,
+                max_completion_tokens=MAX_OUTPUT_TOKENS,
+                reasoning_effort="none",
+                messages=[
+                    {"role": "system", "content": "You are a strict classifier. Return JSON only."},
+                    {"role": "user", "content": prompt},
+                ],
+            )
+        except RateLimitError as e:
+            if attempt == MAX_RETRIES - 1:
+                raise
+            wait = 60 * (attempt + 1)
+            logging.warning(f"Groq rate limited ({e}); retrying in {wait}s")
+            time.sleep(wait)
+
 
 def classify_pending_quotes(session: Session, client):
     for batch in iter_quote_batches(session, batch_size=BATCH_SIZE):
@@ -102,22 +129,7 @@ def classify_pending_quotes(session: Session, client):
         quotes_json = [{"id": quote.id, "quote": quote.text} for quote in batch]
         prompt = PROMPT_TEMPLATE.format(quotes_json=json.dumps(quotes_json))
 
-        response = client.chat.completions.create(
-            model=MODEL,
-            temperature=0,
-            max_completion_tokens=4096,
-            reasoning_effort="none",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are a strict classifier. Return JSON only."
-                },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ]
-        )
+        response = _create_with_retry(client, prompt)
 
         result_text = response.choices[0].message.content
         results = json.loads(result_text)
@@ -129,3 +141,4 @@ def classify_pending_quotes(session: Session, client):
             quote.status_updated_at = datetime.now(timezone.utc)
 
         session.commit()
+        time.sleep(SECONDS_BETWEEN_REQUESTS)
